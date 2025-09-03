@@ -1,0 +1,100 @@
+import React, { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { motion } from "framer-motion";
+
+// Ejemplo de preguntas configurables
+const sets = [
+  {
+    id: 1,
+    title: "Etapas de la fotosíntesis",
+    pieces: ["Captura de luz", "Transporte de electrones", "Síntesis de glucosa"],
+    correct: ["Captura de luz", "Transporte de electrones", "Síntesis de glucosa"],
+  },
+  {
+    id: 2,
+    title: "Proceso histórico: Revolución Francesa",
+    pieces: ["Causas", "Desarrollo", "Consecuencias"],
+    correct: ["Causas", "Desarrollo", "Consecuencias"],
+  },
+];
+
+export default function Rompecabezas() {
+  const [currentSet, setCurrentSet] = useState(0);
+  const [pieces, setPieces] = useState(
+    shuffleArray(sets[0].pieces)
+  );
+  const [finished, setFinished] = useState(false);
+  const [isCorrect, setIsCorrect] = useState(null);
+
+  function shuffleArray(arr) {
+    return [...arr].sort(() => Math.random() - 0.5);
+  }
+
+  function handleCheck() {
+    const correct = JSON.stringify(pieces) === JSON.stringify(sets[currentSet].correct);
+    setIsCorrect(correct);
+    setFinished(true);
+  }
+
+  function handleNext() {
+    const nextIndex = (currentSet + 1) % sets.length;
+    setCurrentSet(nextIndex);
+    setPieces(shuffleArray(sets[nextIndex].pieces));
+    setFinished(false);
+    setIsCorrect(null);
+  }
+
+  // Drag & Drop simple
+  function handleDragStart(e, index) {
+    e.dataTransfer.setData("pieceIndex", index);
+  }
+
+  function handleDrop(e, dropIndex) {
+    const dragIndex = e.dataTransfer.getData("pieceIndex");
+    if (dragIndex === "") return;
+
+    const newPieces = [...pieces];
+    const [moved] = newPieces.splice(dragIndex, 1);
+    newPieces.splice(dropIndex, 0, moved);
+    setPieces(newPieces);
+  }
+
+  return (
+    <div className="p-6 max-w-xl mx-auto">
+      <h1 className="text-2xl font-bold mb-4">🧩 Rompecabezas Exprés</h1>
+
+      <Card className="mb-4">
+        <CardContent>
+          <h2 className="text-xl mb-2">{sets[currentSet].title}</h2>
+          <div className="space-y-2">
+            {pieces.map((p, i) => (
+              <motion.div
+                key={i}
+                className="p-3 bg-gray-100 rounded-xl cursor-move shadow"
+                draggable
+                onDragStart={(e) => handleDragStart(e, i)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => handleDrop(e, i)}
+                whileHover={{ scale: 1.05 }}
+              >
+                {p}
+              </motion.div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {!finished ? (
+        <Button onClick={handleCheck}>✅ Comprobar</Button>
+      ) : (
+        <div className="space-y-2">
+          <p className={`font-bold ${isCorrect ? "text-green-600" : "text-red-600"}`}>
+            {isCorrect ? "¡Correcto! 🎉" : "Incorrecto ❌"}
+          </p>
+          <Button onClick={handleNext}>➡️ Siguiente</Button>
+        </div>
+      )}
+    </div>
+  );
+}
